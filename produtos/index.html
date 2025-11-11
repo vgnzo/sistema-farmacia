@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farmácia - Gestão de Produtos</title>
+    <style>
+        :root {
+            --primary: #0066cc;
+            --secondary: #00a859;
+            --accent: #ff6b35;
+            --light: #e8f4f8;
+            --dark: #2c3e50;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --info: #17a2b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e8f4f8 0%, #f0f9ff 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--secondary) 0%, #008c45 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 168, 89, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '💊';
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 3rem;
+            opacity: 0.1;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header h1::before {
+            content: '📋';
+            font-size: 2rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e1f0fa;
+        }
+
+        .card-title {
+            color: var(--primary);
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid var(--light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title::before {
+            content: '📋';
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group label::before {
+            font-size: 1.1rem;
+        }
+
+        label[for="nome"]::before { content: '💊'; }
+        label[for="data_validade"]::before { content: '📅'; }
+
+        .form-control {
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: #fafbfc;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--secondary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(0, 168, 89, 0.1);
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--secondary) 0%, #008c45 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 168, 89, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger) 0%, #c82333 100%);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning) 0%, #e0a800 100%);
+            color: #212529;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        thead {
+            background: linear-gradient(135deg, var(--secondary) 0%, #008c45 100%);
+        }
+
+        th {
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            border: none;
+        }
+
+        tbody tr {
+            transition: background-color 0.3s ease;
+        }
+
+        tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        tbody tr:hover {
+            background: #e3f2fd;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            color: var(--dark);
+        }
+
+        .actions-cell {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #d4edda;
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-danger {
+            background: #f8d7da;
+            color: var(--danger);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+
+        .loading::before {
+            content: '⏳';
+            display: block;
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: var(--danger);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border-left: 4px solid var(--danger);
+        }
+
+        .success {
+            background: #d4edda;
+            color: var(--success);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            border-left: 4px solid var(--success);
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            padding: 12px 25px;
+            background: white;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-tab:hover {
+            border-color: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        .nav-tab.active {
+            background: var(--secondary);
+            color: white;
+            border-color: var(--secondary);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .actions-cell {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Cabeçalho -->
+        <div class="header">
+            <h1>Farmácia Saúde Total</h1>
+            <p>Sistema de Gestão de Produtos</p>
+        </div>
+
+        <!-- Navegação -->
+        <div class="nav-tabs">
+            <a href="/funcionario" class="nav-tab">
+                <span>👨‍⚕️</span> Funcionários
+            </a>
+            <a href="/pedidos" class="nav-tab">
+                <span>📦</span> Pedidos
+            </a>
+            <a href="/produtos" class="nav-tab active">
+                <span>💊</span> Produtos
+            </a>
+            <a href="/clientes" class="nav-tab">
+                <span>👥</span> Clientes
+            </a>
+        </div>
+
+        <!-- Formulário -->
+        <div class="card">
+            <h2 class="card-title">Cadastro de Produto</h2>
+            <form id="form-produto">
+                <input type="hidden" id="id_produto">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="nome">Nome do Produto</label>
+                        <input type="text" id="nome" class="form-control" placeholder="Digite o nome do produto" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="data_validade">Data de Validade</label>
+                        <input type="date" id="data_validade" class="form-control" required>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" id="btnSalvar" class="btn btn-primary">
+                        <span>💾</span> Cadastrar Produto
+                    </button>
+                    <button type="button" id="btnCancelar" class="btn btn-secondary" style="display: none;">
+                        <span>❌</span> Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Mensagens -->
+        <div id="mensagem"></div>
+
+        <!-- Tabela -->
+        <div class="card">
+            <h2 class="card-title">Produtos Cadastrados</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nome</th>
+                            <th>Data de Validade</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-produtos">
+                        <tr>
+                            <td colspan="5">
+                                <div class="loading">Carregando produtos...</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('form-produto');
+        const tabela = document.getElementById('tabela-produtos');
+        const btnSalvar = document.getElementById('btnSalvar');
+        const mensagemDiv = document.getElementById('mensagem');
+        const btnCancelar = document.getElementById('btnCancelar');
+        
+        // ✅ CORRETO: URL da API corrigida
+        const apiUrl = '/api/produtos';
+        
+        // Função para mostrar mensagens
+        function mostrarMensagem(texto, tipo = 'success') {
+            mensagemDiv.innerHTML = `<div class="${tipo}" style="padding: 15px; border-radius: 10px; margin: 10px 0; border-left: 4px solid ${tipo === 'error' ? '#dc3545' : '#28a745'}; background: ${tipo === 'error' ? '#f8d7da' : '#d4edda'}; color: ${tipo === 'error' ? '#721c24' : '#155724'};">
+                ${texto}
+            </div>`;
+            setTimeout(() => {
+                mensagemDiv.innerHTML = '';
+            }, 5000);
+        }
+
+        // Função para verificar validade
+        function verificarValidade(dataValidade) {
+            const hoje = new Date();
+            const validade = new Date(dataValidade);
+            const diasParaVencer = Math.ceil((validade - hoje) / (1000 * 60 * 60 * 24));
+            
+            if (diasParaVencer < 0) {
+                return { status: 'Vencido', classe: 'badge-danger' };
+            } else if (diasParaVencer <= 30) {
+                return { status: `Vence em ${diasParaVencer} dias`, classe: 'badge-warning' };
+            } else {
+                return { status: 'Dentro do prazo', classe: 'badge-success' };
+            }
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const id = document.getElementById('id_produto').value;
+            const nome = document.getElementById('nome').value.trim();
+            const data_validade = document.getElementById('data_validade').value;
+
+            // Validações
+            if (!nome) {
+                mostrarMensagem('Nome do produto é obrigatório!', 'error');
+                return;
+            }
+
+            if (!data_validade) {
+                mostrarMensagem('Data de validade é obrigatória!', 'error');
+                return;
+            }
+
+            const produto = { 
+                nome, 
+                data_validade 
+            };
+
+            console.log('Enviando dados:', produto);
+
+            try {
+                btnSalvar.disabled = true;
+                btnSalvar.textContent = id ? 'Atualizando...' : 'Cadastrando...';
+
+                const url = id ? `${apiUrl}/${id}` : apiUrl;
+                const method = id ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(produto)
+                });
+
+                console.log('Status da resposta:', response.status);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('Resposta de erro:', errorText);
+                    throw new Error(`Erro ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('Resposta do servidor:', data);
+
+                mostrarMensagem(
+                    id ? 'Produto atualizado com sucesso! 🎉' : 'Produto cadastrado com sucesso! 🎉'
+                );
+                
+                // Limpar formulário
+                form.reset();
+                document.getElementById('id_produto').value = '';
+                btnSalvar.textContent = 'Cadastrar Produto';
+                btnCancelar.style.display = 'none';
+                
+                // Recarregar lista
+                carregarProdutos();
+            } catch (err) {
+                console.error('Erro completo:', err);
+                mostrarMensagem('Erro: ' + err.message, 'error');
+            } finally {
+                btnSalvar.disabled = false;
+            }
+        });
+
+        async function carregarProdutos() {
+            try {
+                tabela.innerHTML = '<tr><td colspan="5"><div class="loading">Carregando produtos...</div></td></tr>';
+                
+                console.log('Fazendo requisição para:', apiUrl);
+                const response = await fetch(apiUrl);
+                
+                console.log('Status da resposta:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`Erro ${response.status}: ${response.statusText}`);
+                }
+                
+                const produtos = await response.json();
+                console.log('Dados recebidos:', produtos);
+
+                if (!Array.isArray(produtos)) {
+                    throw new Error('Resposta inválida do servidor');
+                }
+
+                if (produtos.length === 0) {
+                    tabela.innerHTML = '<tr><td colspan="5"><div class="loading">Nenhum produto cadastrado</div></td></tr>';
+                    return;
+                }
+
+                tabela.innerHTML = produtos.map(prod => {
+                    const validadeInfo = verificarValidade(prod.data_validade);
+                    
+                    return `
+                        <tr>
+                            <td>${prod.id_produto}</td>
+                            <td>${prod.nome}</td>
+                            <td>${new Date(prod.data_validade).toLocaleDateString('pt-BR')}</td>
+                            <td>
+                                <span class="badge ${validadeInfo.classe}">
+                                    ${validadeInfo.status}
+                                </span>
+                            </td>
+                            <td class="actions-cell">
+                                <button class="btn btn-warning" onclick="editarProduto(${prod.id_produto}, '${prod.nome.replace(/'/g, "\\'")}', '${prod.data_validade}')">
+                                    <span>✏️</span> Editar
+                                </button>
+                                <button class="btn btn-danger" onclick="deletarProduto(${prod.id_produto})">
+                                    <span>🗑️</span> Excluir
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error('Erro ao carregar produtos:', err);
+                tabela.innerHTML = '<tr><td colspan="5"><div class="loading" style="color: #dc3545;">Erro ao carregar produtos: ' + err.message + '</div></td></tr>';
+            }
+        }
+
+        function editarProduto(id, nome, data_validade) {
+            document.getElementById('id_produto').value = id;
+            document.getElementById('nome').value = nome;
+            document.getElementById('data_validade').value = data_validade.split('T')[0];
+            btnSalvar.textContent = 'Atualizar Produto';
+            btnCancelar.style.display = 'inline-block';
+            
+            form.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function deletarProduto(id) {
+            if (!confirm('Tem certeza que deseja excluir este produto?')) return;
+            
+            try {
+                const response = await fetch(`${apiUrl}/${id}`, { 
+                    method: 'DELETE' 
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.erro || 'Erro ao excluir');
+                }
+
+                mostrarMensagem('Produto excluído com sucesso!');
+                carregarProdutos();
+            } catch (err) {
+                console.error('Erro ao excluir:', err);
+                mostrarMensagem('Erro ao excluir: ' + err.message, 'error');
+            }
+        }
+
+        btnCancelar.addEventListener('click', () => {
+            form.reset();
+            document.getElementById('id_produto').value = '';
+            btnSalvar.textContent = 'Cadastrar Produto';
+            btnCancelar.style.display = 'none';
+            mostrarMensagem('Edição cancelada.');
+        });
+
+        // Preencher data mínima como hoje
+        window.addEventListener('load', function() {
+            const hoje = new Date().toISOString().split('T')[0];
+            document.getElementById('data_validade').min = hoje;
+        });
+
+        // Carregar produtos quando a página abrir
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Página carregada, iniciando...');
+            carregarProdutos();
+        });
+    </script>
+</body>
+</html>

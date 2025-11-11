@@ -1,0 +1,23 @@
+{
+  "name": "trabalho-carioca",
+  "version": "1.0.0",
+  "description": "Trabalho Fullstack",
+  "main": "index.js",
+  "scripts": {
+    "start:funcionario": "cd funcionario && node serve.js",
+    "start:pedido": "cd pedido && node serve2.js",
+    "start:produto": "cd produto && node serve.js",
+    "start:all": "concurrently \"npm run start:funcionario\" \"npm run start:pedido\" \"npm run start:produto\"",
+    "dev": "npm run start:all"
+  },
+  "dependencies": {
+    "concurrently": "^7.6.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "mysql": "^2.18.1",
+    "mysql2": "^3.15.3"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
