@@ -35,14 +35,9 @@ app.get('/pedidos', (req, res) => {
 
 // ==================== API - FUNCIONÁRIOS ====================
 
-// ==================== API - FUNCIONÁRIOS ====================
-
-// ❌ ANTIGO: /api/funcionarios
-// ✅ NOVO: /api/funcionario
-
 app.get('/api/funcionario', (req, res) => {
     console.log('📋 GET /api/funcionario');
-    db.query('SELECT * FROM funcionario', (err, results) => {
+    db.all('SELECT * FROM funcionario', (err, results) => {
         if (err) {
             console.error('❌ Erro ao buscar funcionários:', err);
             return res.status(500).json({ erro: err.message });
@@ -60,31 +55,34 @@ app.post('/api/funcionario', (req, res) => {
         return res.status(400).json({ erro: 'Todos os campos são obrigatórios!' });
     }
 
-    const sql = 'INSERT INTO funcionario (nome, cpf, salario, dataNascimento) VALUES (?, ?, ?, ?)';
-    db.query(sql, [nome, cpf, salario, dataNascimento], (err, result) => {
-        if (err) {
-            console.error('❌ Erro ao inserir funcionário:', err);
-            return res.status(500).json({ erro: err.message });
+    db.run(
+        'INSERT INTO funcionario (nome, cpf, salario, dataNascimento) VALUES (?, ?, ?, ?)',
+        [nome, cpf, salario, dataNascimento],
+        function(err) {
+            if (err) {
+                console.error('❌ Erro ao inserir funcionário:', err);
+                return res.status(500).json({ erro: err.message });
+            }
+            console.log('✅ Funcionário criado, ID:', this.lastID);
+            res.json({ 
+                id: this.lastID, 
+                nome, 
+                cpf, 
+                salario, 
+                dataNascimento 
+            });
         }
-        console.log('✅ Funcionário criado, ID:', result.insertId);
-        res.json({ 
-            id: result.insertId, 
-            nome, 
-            cpf, 
-            salario, 
-            dataNascimento 
-        });
-    });
+    );
 });
 
 app.put('/api/funcionario/:id', (req, res) => {
     const { id } = req.params;
     const { nome, cpf, salario, dataNascimento } = req.body;
 
-    db.query(
+    db.run(
         'UPDATE funcionario SET nome=?, cpf=?, salario=?, dataNascimento=? WHERE id=?',
         [nome, cpf, salario, dataNascimento, id],
-        (err, result) => {
+        function(err) {
             if (err) {
                 console.error('❌ Erro ao atualizar funcionário:', err);
                 return res.status(500).json({ erro: err.message });
@@ -100,13 +98,13 @@ app.delete('/api/funcionario/:id', (req, res) => {
     console.log(`🗑️ Tentando excluir funcionário ID: ${id}`);
     
     // Primeiro verifica se existem pedidos vinculados
-    db.query('SELECT COUNT(*) as total FROM pedido WHERE idFuncionario = ?', [id], (err, results) => {
+    db.get('SELECT COUNT(*) as total FROM pedido WHERE idFuncionario = ?', [id], (err, result) => {
         if (err) {
             console.error('❌ Erro ao verificar pedidos:', err);
             return res.status(500).json({ erro: err.message });
         }
         
-        const totalPedidos = results[0].total;
+        const totalPedidos = result.total;
         console.log(`📊 Pedidos vinculados ao funcionário ${id}: ${totalPedidos}`);
         
         if (totalPedidos > 0) {
@@ -117,13 +115,13 @@ app.delete('/api/funcionario/:id', (req, res) => {
         }
         
         // Se não há pedidos vinculados, pode excluir
-        db.query('DELETE FROM funcionario WHERE id=?', [id], (err, result) => {
+        db.run('DELETE FROM funcionario WHERE id=?', [id], function(err) {
             if (err) {
                 console.error('❌ Erro ao deletar funcionário:', err);
                 return res.status(500).json({ erro: err.message });
             }
             
-            if (result.affectedRows === 0) {
+            if (this.changes === 0) {
                 return res.status(404).json({ erro: 'Funcionário não encontrado' });
             }
             
@@ -132,11 +130,12 @@ app.delete('/api/funcionario/:id', (req, res) => {
         });
     });
 });
+
 // ==================== API - PRODUTOS ====================
 
 app.get('/api/produtos', (req, res) => {
     console.log('💊 GET /api/produtos');
-    db.query('SELECT * FROM produtos', (err, results) => {
+    db.all('SELECT * FROM produtos', (err, results) => {
         if (err) {
             console.error('❌ Erro ao buscar produtos:', err);
             return res.status(500).json({ erro: err.message });
@@ -149,28 +148,33 @@ app.get('/api/produtos', (req, res) => {
 app.post('/api/produtos', (req, res) => {
     console.log('➕ POST /api/produtos:', req.body);
     const { nome, data_validade } = req.body;
-    const sql = 'INSERT INTO produtos (nome, data_validade) VALUES (?, ?)';
-    db.query(sql, [nome, data_validade], (err, result) => {
-        if (err) {
-            console.error('❌ Erro ao inserir produto:', err);
-            return res.status(500).json({ erro: err.message });
+    
+    db.run(
+        'INSERT INTO produtos (nome, data_validade) VALUES (?, ?)',
+        [nome, data_validade],
+        function(err) {
+            if (err) {
+                console.error('❌ Erro ao inserir produto:', err);
+                return res.status(500).json({ erro: err.message });
+            }
+            res.json({ 
+                id_produto: this.lastID, 
+                nome, 
+                data_validade,
+                mensagem: 'Produto cadastrado com sucesso!'
+            });
         }
-        res.json({ 
-            id_produto: result.insertId, 
-            nome, 
-            data_validade,
-            mensagem: 'Produto cadastrado com sucesso!'
-        });
-    });
+    );
 });
 
 app.put('/api/produtos/:id', (req, res) => {
     const { id } = req.params;
     const { nome, data_validade } = req.body;
-    db.query(
+    
+    db.run(
         'UPDATE produtos SET nome = ?, data_validade = ? WHERE id_produto = ?',
         [nome, data_validade, id],
-        (err, result) => {
+        function(err) {
             if (err) return res.status(500).json({ erro: err.message });
             res.json({ message: 'Produto atualizado com sucesso!' });
         }
@@ -179,7 +183,8 @@ app.put('/api/produtos/:id', (req, res) => {
 
 app.delete('/api/produtos/:id', (req, res) => {
     const { id } = req.params;
-    db.query('DELETE FROM produtos WHERE id_produto = ?', [id], (err, result) => {
+    
+    db.run('DELETE FROM produtos WHERE id_produto = ?', [id], function(err) {
         if (err) return res.status(500).json({ erro: err.message });
         res.json({ message: 'Produto deletado com sucesso.' });
     });
@@ -189,7 +194,7 @@ app.delete('/api/produtos/:id', (req, res) => {
 
 app.get('/api/clientes', (req, res) => {
     console.log('👥 GET /api/clientes');
-    db.query('SELECT * FROM cliente', (err, results) => {
+    db.all('SELECT * FROM cliente', (err, results) => {
         if (err) {
             console.error('❌ Erro ao buscar clientes:', err);
             return res.status(500).json({ erro: err.message });
@@ -202,29 +207,34 @@ app.get('/api/clientes', (req, res) => {
 app.post('/api/clientes', (req, res) => {
     console.log('➕ POST /api/clientes:', req.body);
     const { nome, cpf, telefone, dataNascimento } = req.body;
-    const sql = 'INSERT INTO cliente (nome, cpf, telefone, dataNascimento) VALUES (?, ?, ?, ?)';
-    db.query(sql, [nome, cpf, telefone, dataNascimento], (err, result) => {
-        if (err) {
-            console.error('❌ Erro ao inserir cliente:', err);
-            return res.status(500).json({ erro: err.message });
+    
+    db.run(
+        'INSERT INTO cliente (nome, cpf, telefone, dataNascimento) VALUES (?, ?, ?, ?)',
+        [nome, cpf, telefone, dataNascimento],
+        function(err) {
+            if (err) {
+                console.error('❌ Erro ao inserir cliente:', err);
+                return res.status(500).json({ erro: err.message });
+            }
+            res.json({ 
+                id: this.lastID, 
+                nome, 
+                cpf, 
+                telefone, 
+                dataNascimento
+            });
         }
-        res.json({ 
-            id: result.insertId, 
-            nome, 
-            cpf, 
-            telefone, 
-            dataNascimento
-        });
-    });
+    );
 });
 
 app.put('/api/clientes/:id', (req, res) => {
     const { id } = req.params;
     const { nome, cpf, telefone, dataNascimento } = req.body;
-    db.query(
+    
+    db.run(
         'UPDATE cliente SET nome = ?, cpf = ?, telefone = ?, dataNascimento = ? WHERE id = ?',
         [nome, cpf, telefone, dataNascimento, id],
-        (err, result) => {
+        function(err) {
             if (err) return res.status(500).json({ erro: err.message });
             res.json({ message: 'Cliente atualizado com sucesso!' });
         }
@@ -233,7 +243,8 @@ app.put('/api/clientes/:id', (req, res) => {
 
 app.delete('/api/clientes/:id', (req, res) => {
     const { id } = req.params;
-    db.query('DELETE FROM cliente WHERE id = ?', [id], (err, result) => {
+    
+    db.run('DELETE FROM cliente WHERE id = ?', [id], function(err) {
         if (err) return res.status(500).json({ erro: err.message });
         res.json({ message: 'Cliente deletado com sucesso.' });
     });
@@ -250,7 +261,8 @@ app.get('/api/pedidos', (req, res) => {
         LEFT JOIN cliente c ON p.idCliente = c.id
         LEFT JOIN funcionario f ON p.idFuncionario = f.id
     `;
-    db.query(sql, (err, results) => {
+    
+    db.all(sql, (err, results) => {
         if (err) {
             console.error('❌ Erro ao buscar pedidos:', err);
             return res.status(500).json({ erro: err.message });
@@ -263,31 +275,36 @@ app.get('/api/pedidos', (req, res) => {
 app.post('/api/pedidos', (req, res) => {
     console.log('➕ POST /api/pedidos:', req.body);
     const { idProduto, idCliente, idFuncionario, formaPagamento, dataPedido, valorTotal } = req.body;
-    const sql = 'INSERT INTO pedido (idProduto, idCliente, idFuncionario, formaPagamento, dataPedido, valorTotal) VALUES (?, ?, ?, ?, ?, ?)';
-    db.query(sql, [idProduto, idCliente, idFuncionario, formaPagamento, dataPedido, valorTotal], (err, result) => {
-        if (err) {
-            console.error('❌ Erro ao inserir pedido:', err);
-            return res.status(500).json({ erro: err.message });
+    
+    db.run(
+        'INSERT INTO pedido (idProduto, idCliente, idFuncionario, formaPagamento, dataPedido, valorTotal) VALUES (?, ?, ?, ?, ?, ?)',
+        [idProduto, idCliente, idFuncionario, formaPagamento, dataPedido, valorTotal],
+        function(err) {
+            if (err) {
+                console.error('❌ Erro ao inserir pedido:', err);
+                return res.status(500).json({ erro: err.message });
+            }
+            res.json({ 
+                idPedido: this.lastID, 
+                idProduto, 
+                idCliente, 
+                idFuncionario,
+                formaPagamento, 
+                dataPedido, 
+                valorTotal 
+            });
         }
-        res.json({ 
-            idPedido: result.insertId, 
-            idProduto, 
-            idCliente, 
-            idFuncionario,
-            formaPagamento, 
-            dataPedido, 
-            valorTotal 
-        });
-    });
+    );
 });
 
 app.put('/api/pedidos/:id', (req, res) => {
     const { id } = req.params;
     const { idProduto, idCliente, idFuncionario, formaPagamento, dataPedido, valorTotal } = req.body;
-    db.query(
+    
+    db.run(
         'UPDATE pedido SET idProduto=?, idCliente=?, idFuncionario=?, formaPagamento=?, dataPedido=?, valorTotal=? WHERE idPedido=?',
         [idProduto, idCliente, idFuncionario, formaPagamento, dataPedido, valorTotal, id],
-        (err, result) => {
+        function(err) {
             if (err) return res.status(500).json({ erro: err.message });
             res.json({ message: 'Pedido atualizado com sucesso!' });
         }
@@ -296,7 +313,8 @@ app.put('/api/pedidos/:id', (req, res) => {
 
 app.delete('/api/pedidos/:id', (req, res) => {
     const { id } = req.params;
-    db.query('DELETE FROM pedido WHERE idPedido=?', [id], (err, result) => {
+    
+    db.run('DELETE FROM pedido WHERE idPedido=?', [id], function(err) {
         if (err) return res.status(500).json({ erro: err.message });
         res.json({ message: 'Pedido removido com sucesso!' });
     });
@@ -327,7 +345,5 @@ app.listen(PORT, () => {
     console.log(`💊 Produtos:     http://localhost:${PORT}/produtos`);
     console.log(`👥 Clientes:     http://localhost:${PORT}/clientes`);
     console.log(`📦 Pedidos:      http://localhost:${PORT}/pedidos`);
-    console.log(`🏠 Dashboard:    http://localhost:${PORT}/`);
-    console.log(`🔍 API Status:   http://localhost:${PORT}/api/status`);
     console.log(`============================================\n`);
 });
